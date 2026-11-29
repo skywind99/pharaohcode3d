@@ -3656,6 +3656,20 @@ body.motion-off #fStars span,body.motion-off .result-panel{animation:none;opacit
       return Math.round(v);
     }
 
+    // 단항 연산을 붙일 때 헷갈리지 않게 괄호로 묶는다: (√(5 + 4))!, √(4!)
+    function wrapAtom(s){
+      if(/^\d+$/.test(s))return s;
+      if(s[0]==='('&&s[s.length-1]===')'){
+        let d=0,ok=true;
+        for(let i=0;i<s.length;i++){
+          if(s[i]==='(')d++;else if(s[i]===')')d--;
+          if(d===0&&i<s.length-1){ok=false;break}
+        }
+        if(ok)return s;
+      }
+      return '('+s+')';
+    }
+
     function expand(node,mask){
       var res=[node],frontier=[node];
 
@@ -3666,8 +3680,8 @@ body.motion-off #fStars span,body.motion-off .result-panel{animation:none;opacit
           if((mask&1)&&x.v>=3&&x.v<=6){
             next.push({
               v:fact(x.v),
-              s:x.s+'!',
-              st:x.st.concat([x.s+'! = '+fact(x.v)])
+              s:wrapAtom(x.s)+'!',
+              st:x.st.concat([wrapAtom(x.s)+'! = '+fact(x.v)])
             });
           }
 
@@ -3676,8 +3690,8 @@ body.motion-off #fStars span,body.motion-off .result-panel{animation:none;opacit
           if((mask&2)&&x.v>1&&r*r===x.v){
             next.push({
               v:r,
-              s:'√'+x.s,
-              st:x.st.concat(['√'+x.s+' = '+r])
+              s:'√'+wrapAtom(x.s),
+              st:x.st.concat(['√'+wrapAtom(x.s)+' = '+r])
             });
           }
         });
@@ -6059,7 +6073,9 @@ body.motion-off #fStars span,body.motion-off .result-panel{animation:none;opacit
       const value=unOp(B.chips[index],op);
 
       if(value===null){
-        bmsg(OP_HINT[op]+' 사용할 수 있습니다.',true);
+        bmsg(op==='!'
+          ?'팩토리얼(!)은 3~6에만 쓸 수 있어요. 지금 고른 수는 '+B.chips[index]+'이에요.'
+          :OP_HINT[op]+' 사용할 수 있습니다. 지금 고른 수는 '+B.chips[index]+'이에요.',true);
         return;
       }
 
