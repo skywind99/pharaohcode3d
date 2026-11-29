@@ -2140,6 +2140,10 @@ body.paused #game .stage canvas{visibility:hidden}
   #game:has(#stage.hint-open) .hud-rank small{font-size:11px;opacity:.8;white-space:nowrap}
 }
 
+.hint-next{display:block;width:100%;margin-top:8px;min-height:40px!important;font-size:13px!important;font-weight:800;
+  border-color:color-mix(in srgb,var(--gold) 60%,transparent)!important;color:var(--gold)!important}
+.hint-next[hidden]{display:none}
+
 /* ── 결과 모달 ── */
 #resultVeil{z-index:30;background:color-mix(in srgb,var(--bg) 70%,transparent)}
 .result-panel{
@@ -2596,6 +2600,7 @@ body.motion-off #fStars span,body.motion-off .result-panel{animation:none;opacit
         <span id="hintCost"></span>
         <button type="button" class="hint-x" id="hintPanelClose" aria-label="힌트 닫기">✕</button>
       </div>
+      <button type="button" class="hint-next" id="hintNext" hidden></button>
       <div id="hintContent" aria-live="polite"></div>
     </section>
 
@@ -3254,6 +3259,15 @@ body.motion-off #fStars span,body.motion-off .result-panel{animation:none;opacit
     const syncHint=()=>stage.classList.toggle('hint-open',!$('hintPanel').hidden||!$('freeHintPanel').hidden);
     for(const id of ['hintPanel','freeHintPanel'])new MutationObserver(syncHint).observe($(id),{attributes:true,attributeFilter:['hidden']});
     $('hintPanelClose').onclick=()=>{$('hintPanel').hidden=true};
+    // 힌트 창 안의 '다음 단계' 버튼: 판 아래 점수 힌트 버튼과 똑같이 동작 (폰에서 창이 그 버튼을 덮기 때문)
+    const paid=$('paidHintBtn'),next=$('hintNext');
+    const syncNext=()=>{
+      next.hidden=paid.hidden||paid.disabled||/다시 보기/.test(paid.textContent);
+      next.textContent=paid.textContent.trim();
+    };
+    next.onclick=()=>paid.click();
+    new MutationObserver(syncNext).observe(paid,{attributes:true,childList:true,characterData:true,subtree:true});
+    syncNext();
   }
 
   // ────────── 휴대폰: 판 높이를 남은 화면에 맞춰 주사위까지 한 화면에 ──────────
