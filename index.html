@@ -2,7 +2,23 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="description" content="주사위 세 개로 식을 만들어 숫자 블럭을 발굴하는 연산 퍼즐 게임. 오늘의 미션, 레벨 도전, 실시간 순위.">
+<meta name="theme-color" content="#160f3a">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="숫자 발굴">
+<meta property="og:title" content="숫자 발굴 · 주사위 연산 퍼즐">
+<meta property="og:description" content="주사위 세 개로 식을 만들어 숫자 블럭을 발굴하라! 오늘의 미션 · 레벨 도전 · 실시간 순위">
+<meta property="og:url" content="https://numdig.vercel.app/">
+<meta property="og:image" content="https://numdig.vercel.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="숫자 발굴 — 주사위로 숫자 블럭을 발굴하는 게임">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="숫자 발굴 · 주사위 연산 퍼즐">
+<meta name="twitter:description" content="주사위 세 개로 식을 만들어 숫자 블럭을 발굴하라!">
+<meta name="twitter:image" content="https://numdig.vercel.app/og-image.png">
 <meta name="theme-color" content="#102b3d">
 <title>숫자 발굴 · 공중 유적</title>
 <link rel="icon" type="image/png" href="favicon.png">
@@ -2144,6 +2160,12 @@ body.paused #game .stage canvas{visibility:hidden}
   border-color:color-mix(in srgb,var(--gold) 60%,transparent)!important;color:var(--gold)!important}
 .hint-next[hidden]{display:none}
 
+/* 더블탭 확대·글자 선택 막기 (입력칸은 예외) */
+html,body,*,*::before,*::after{touch-action:manipulation}
+html{-webkit-text-size-adjust:100%}
+#stage canvas{touch-action:none}
+body{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+input,textarea,.share-preview{-webkit-user-select:text;user-select:text}
 /* ── 결과 모달 ── */
 #resultVeil{z-index:30;background:color-mix(in srgb,var(--bg) 70%,transparent)}
 .result-panel{
@@ -3251,6 +3273,21 @@ body.motion-off #fStars span,body.motion-off .result-panel{animation:none;opacit
 
 
 
+
+  // ────────── 더블클릭·핀치로 화면이 커지지 않게 (판의 3D 핀치 확대는 그대로) ──────────
+  {
+    // 더블탭 확대는 CSS touch-action:manipulation 으로 막고,
+    // 이를 무시하는 일부 앱 브라우저(카톡 등)를 위해 버튼·입력칸·판이 아닌 빈 곳의 연속 탭만 한 번 더 막는다.
+    let lastTap=0;
+    document.addEventListener('touchend',e=>{
+      const now=Date.now();
+      if(now-lastTap<320&&!e.target.closest('button,a,input,textarea,select,label,summary,canvas,[role="button"]'))e.preventDefault();
+      lastTap=now;
+    },{passive:false});
+    document.addEventListener('dblclick',e=>{if(!e.target.closest('input,textarea'))e.preventDefault()},{passive:false});
+    for(const ev of ['gesturestart','gesturechange'])document.addEventListener(ev,e=>e.preventDefault(),{passive:false});
+    document.addEventListener('wheel',e=>{if(e.ctrlKey&&!e.target.closest('canvas'))e.preventDefault()},{passive:false});
+  }
 
   // ────────── 힌트 창은 판 위에 띄운다 (아래로 내려가지 않게) ──────────
   {
@@ -7406,11 +7443,17 @@ body.motion-off #fStars span,body.motion-off .result-panel{animation:none;opacit
         kakao.onclick=async()=>{
           try{
             const K=await loadKakao();
+            const lines=body.split('\n');
             K.Share.sendDefault({
-              objectType:'text',
-              text:(body+'\n'+link).slice(0,200),   // 버튼이 안 보이는 환경에서도 주소가 보이게
-              link:{webUrl:link,mobileWebUrl:link},
-              buttonTitle:'나도 도전하기'
+              objectType:'feed',
+              content:{
+                title:lines[0],
+                description:lines.slice(1).join(' · ').slice(0,180),
+                imageUrl:(SITE_URL||location.origin+'/')+'og-image.png',
+                imageWidth:1200,imageHeight:630,
+                link:{webUrl:link,mobileWebUrl:link}
+              },
+              buttons:[{title:'나도 도전하기',link:{webUrl:link,mobileWebUrl:link}}]
             });
           }catch(error){
             kakao.textContent='카카오톡 연결 실패 · 아래 버튼을 써주세요';
